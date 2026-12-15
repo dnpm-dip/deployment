@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/dnpm-dip/deployment/compare/v1.3.0...v1.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* allow authup to retrieve mysql public key without tls ([04bdb75](https://github.com/dnpm-dip/deployment/commit/04bdb7503da41ed23ab4f2429765714f5a2bfc40))
+
 ## [1.3.0](https://github.com/dnpm-dip/deployment/compare/v1.2.1...v1.3.0) (2026-12-14)
 
 
