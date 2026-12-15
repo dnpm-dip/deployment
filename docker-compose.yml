@@ -45,6 +45,10 @@ services:
       - DB_USERNAME=root
       - DB_PASSWORD=${MYSQL_ROOT_PASSWORD:-start123}
       - DB_DATABASE=auth
+      # The connection to MySQL has no TLS, so the driver must be allowed to fetch
+      # the server's RSA key for the login (required since Authup 1.0.0-beta.79).
+      # Only acceptable while MySQL stays inside the private `dnpm` network.
+      - DB_DRIVER_EXTRA={"allowPublicKeyRetrieval":true}
     networks:
       dnpm:
 
