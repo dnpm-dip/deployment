@@ -9,10 +9,12 @@ services:
     pull_policy: ${PULL_POLICY:-always}
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost" ]
+      # The temporary initialization server accepts socket connections, but not TCP.
+      test: [ "CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysql --protocol=TCP --host=127.0.0.1 --user=root --execute='SELECT 1' > /dev/null" ]
       interval: 3s
       timeout: 5s
       retries: 5
+      start_period: 60s
     environment:
       MYSQL_ROOT_HOST: "%"
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-start123}
