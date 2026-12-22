@@ -1,0 +1,27 @@
+# Lets Authup decide which client certificate may call the machine APIs
+# (see README, "Client certificates checked by Authup").
+# Versioned, do not edit. Switched on by one line in .env:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.authup-certificates.yml
+#
+# Needs Authup 1.0.0-beta.81 or newer.
+
+services:
+  authup:
+    environment:
+      - CERTIFICATE_SOURCE=forwarded
+      - FORWARD_AUTH_ENABLED=true
+      - TRUST_PROXY=1
+    volumes:
+      - './authup/provisioning:/etc/authup/provisioning:ro'
+
+  nginx:
+    volumes:
+      # Replaces nginx.conf: it loads sites-enabled-authup and, of sites-enabled, the forward proxy alone
+      - './nginx/nginx.authup.conf:/etc/nginx/nginx.conf'
+      - './nginx/sites-enabled-authup:/etc/nginx/sites-enabled-authup'
+      - './nginx/snippets:/etc/nginx/snippets:ro'
+
+  polling_module:
+    volumes:
+      - './polling-config/config.authup.properties:/opt/config.properties'
