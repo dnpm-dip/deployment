@@ -47,6 +47,7 @@ Templates are provided for all configuration files.
 - `./certs/*.template.*`
 - `./backend-config/*.template.*`
 - `./nginx/sites-available/*.template.*`
+- `./nginx/sites-available-authup/*.template.*` and `./authup/site.template.yaml` (only used with [client certificates checked by Authup](#client-certificates-checked-by-authup))
 - `.env.template`
 
 The provided `init.sh` script creates non-template copies of these for you to adapt locally, e.g. `./backend-config/config.template.xml -> ./backend-config/config.xml`. 
@@ -82,6 +83,7 @@ Basic configuration occurs via environment variables in file `.env`.
 | `PORTAL_IMAGE_TAG`        |      ❌     | Used to override the default tag for the `portal` docker image |
 | `BACKEND_IMAGE_TAG`       |      ❌     | Used to override the default tag for the `backend` docker image |
 | `BACKEND_FEDERATED_QUERY_USE_CASES` |      ❌     | Used to activate federated queries for selected use cases. Format: CSV string , e.g: "MTB,RD" |
+| `COMPOSE_FILE`            |      ❌     | Set to `docker-compose.yml:docker-compose.authup-certificates.yml` to let Authup check client certificates (see [below](#client-certificates-checked-by-authup)) |
 
 
 -------
@@ -159,8 +161,14 @@ Some of the backend's API endpoints meant to be accessed by "system agents" inst
 |--------|---------------|----------|
 | Peer-to-Peer API | `/api/{usecase}/peer2peer/...` | Calls among DNPM:DIP nodes (status check, federated queries) | 
 | [ETL API](https://github.com/dnpm-dip/api-gateway/blob/main/app/controllers/README.md#example-data-and-etl-api) | `/api/{usecase}/etl/...` | Integration with local ETL setup (data upload, deletion) |
+| Controlling API | `/api/{usecase}/controlling/...` | Reporting on the data of your site for controlling purposes |
 
 The following sections describe available options for the respective sub-API.
+
+> :warning: **NOTE**: In the default setup only the Peer-to-Peer API is protected (by mutual TLS). The ETL API and the Controlling API are served to every caller that reaches the reverse proxy, at every site, until you secure them by one of the options below.
+> The Controlling API is secured in the same ways as the ETL API.
+
+Instead of the options per sub-API, all three can be handed to Authup: see [Client certificates checked by Authup](#client-certificates-checked-by-authup).
 
 
 ##### Peer-to-Peer API
@@ -236,6 +244,88 @@ However, whereas the validity of client certificates for mutual TLS on the peer-
 **HTTP Basic Authentication**
 
 Alternatively, access to the ETL API can be secured using HTTP Basic Authentication, as described in [the NGINX docs](https://docs.nginx.com/nginx/admin-guide/security-controls/configuring-http-basic-authentication/). 
+
+
+#### Client certificates checked by Authup
+
+Optionally, Authup decides which client certificate may call the Peer-to-Peer, ETL and Controlling API. NGINX still performs the TLS handshake (the proof that the caller holds the private key) and then asks Authup on every call.
+
+What you get:
+
+- Every caller is a _client_ in Authup, recognised by the CA and the subject of its certificate: the DNPM broker, your ETL setup, a controlling tool.
+- Each client only reaches the API it holds the permission for (`dnpm_peer2peer`, `dnpm_etl`, `dnpm_controlling`). The ETL and Controlling API are no longer open.
+- One caller is cut off by deactivating its client, effective with the next call. Nothing changes for the others.
+- Nothing changes for the callers themselves, the portal or the backend. Certificates you already have stay in use.
+
+It is off by default, and switched on by one line in `.env`. It requires Authup `1.0.0-beta.81` or newer, which the default image tag (`latest`) provides: only check this if you set `AUTHUP_IMAGE_TAG`.
+
+##### Files
+
+| File | Yours to adapt | Meaning |
+|------|:--------------:|---------|
+| `docker-compose.authup-certificates.yml` | ❌ | The switch: turns on Authup's check and exchanges the reverse proxy files |
+| `authup/provisioning/dnpm.yaml` | ❌ | The three permissions and the DNPM CA. A new DNPM CA arrives here with `git pull` |
+| `authup/provisioning/site.yaml` | ✔️ | Your callers: the clients, their certificates, and CAs of your site. Created by `init.sh` |
+| `nginx/sites-enabled-authup/tls-reverse-proxy.conf` | ✔️ | Reverse proxy using HTTPS. Created by `init.sh` |
+| `nginx/sites-enabled-authup/internal.conf` | ✔️ | Listener inside the docker network for the polling module / Samply Beam Connect, and the redirect from HTTP to HTTPS. Created by `init.sh` |
+| `nginx/nginx.authup.conf` | ❌ | Replaces `nginx.conf`: loads `nginx/sites-enabled-authup/` and the forward proxy |
+| `nginx/snippets/*.conf` | ❌ | The list of API routes and the question to Authup |
+| `certs/client-ca-hints.pem` | ✔️ | The CAs NGINX names to callers when it asks for a certificate. Created by `init.sh` |
+| `polling-config/config.authup.properties` | ❌ | Polling module configuration pointing to the internal listener |
+
+`nginx/sites-enabled/forward-proxy.conf` stays in use as it is. The two reverse proxy files in `nginx/sites-enabled/` are not used while the switch is on, and are neither changed nor removed.
+
+##### Switching on
+
+1. Pull this repository and run `./init.sh`. It only adds the files that are missing.
+2. Fill in `authup/provisioning/site.yaml` **before the first start**: one client per caller, each with the subject of its certificate and the CA that issued it. The file contains commented examples.
+    - The DNPM CA is already there as `dnpm-ca` (from `dnpm.yaml`, which you do not edit). A CA of your site, e.g. the one of your ETL setup's certificate, is added under `trustAnchors`. For an intermediate CA, add the intermediate itself.
+    - The subject must be spelled the way Authup reads it from the certificate. Print it with:
+      ```bash
+      openssl x509 -in client.crt -noout -subject \
+        -nameopt esc_2253,esc_ctrl,utf8,sep_comma_plus_space,oid | sed 's/^subject= *//'
+      ```
+    - The client of the DNPM broker (`dnpm-broker`) is commented out, because the subject of the broker's certificate is not published here yet. Until you have added it, **calls from other sites through the broker are refused**.
+3. Carry over to `nginx/sites-enabled-authup/tls-reverse-proxy.conf` what you adapted in `nginx/sites-enabled/tls-reverse-proxy.conf`, i.e. usually the paths of your server certificate and key. Do not add `proxy_set_header` lines inside a `location` there: such a location loses the headers set for the whole server, including the one that removes a certificate header sent by the caller.
+4. Append the certificate of every CA of your site to `certs/client-ca-hints.pem`. For an intermediate CA append its root as well, otherwise NGINX answers its certificates with `400`. The file grants nothing: it only tells callers (and browsers) which certificates are worth offering.
+5. Add this line to `.env`:
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.authup-certificates.yml
+   ```
+6. Run `docker compose up -d`.
+
+What callers get afterwards:
+
+| Status | Meaning |
+|--------|---------|
+| `401` | No certificate, or one that belongs to no active client |
+| `403` | The client lacks the permission for this API |
+| `400` | The certificate is expired (answered by NGINX itself) |
+| `500` | Authup could not be asked. Nothing is served unchecked |
+| `404` | The route is not in the list of API routes (`nginx/snippets/api-routes.conf`). A new route of the backend arrives there with `git pull` |
+
+Authup's log (`docker compose logs authup`) names the reason and the presented subject of every refused call.
+
+##### Changing callers later
+
+Clients in `site.yaml` are only _created_ from the file. Once a client exists, a restart changes neither the client nor its certificates, so that what you switch off stays off. Later changes are therefore made in Authup's admin console (`{BASE_URL}/auth/console/admin`):
+
+- **Cut a caller off:** open the client and deactivate it. Its next call is answered with `401`. Activate it again to let it back in.
+- **A caller got a certificate with another subject, or from another CA:** on the _Security_ tab of the client, add a certificate identity (CA, type `subject`, the new subject, or paste the certificate) and delete the old one when it is no longer used.
+- **The DNPM CA is replaced:** the new CA arrives with `git pull` as a second trust anchor (e.g. `dnpm-ca-2`) and is loaded with the next restart of Authup. Then add a certificate identity with the new anchor to the `dnpm-broker` client in the console, as above: the existing client does not get it from the file.
+- **A further caller:** add it to `site.yaml` and restart Authup, or create it in the console (authentication method _TLS certificate_, a certificate identity, and one of the three permissions).
+
+##### Going back
+
+Remove the `COMPOSE_FILE` line from `.env` and run `docker compose up -d`. The reverse proxy files in `nginx/sites-enabled/` are in use again, unchanged. The clients stay in Authup and have no effect.
+
+##### Limits
+
+- **Peer sites cannot be told apart.** Every other site reaches yours through the DNPM broker, with the broker's certificate. `dnpm-broker` is therefore one client for all of them, and deactivating it cuts off all peer traffic.
+- **Polling module and Samply Beam Connect** do not present a certificate. They reach the Peer-to-Peer API (and nothing else) through a listener on port `8080` of the `nginx` container, which is not published. The polling module of this setup is pointed there automatically. If Samply Beam Connect runs outside this docker compose setup, publish the port on a loopback or otherwise restricted address only, never publicly.
+- **Plain HTTP serves nothing** while the switch is on: port 80 redirects to HTTPS.
+- **Separate internal and external reverse proxies:** if you split the reverse proxy (see above), use the same snippet in each of them (`include /etc/nginx/snippets/api-routes.conf;`), together with the `ssl_client_certificate`, `ssl_verify_client optional_no_ca` and `proxy_set_header` lines of the template.
+- **Another proxy in front of NGINX:** the TLS handshake with the caller must end at this NGINX, since only there the certificate is proven. Adapt `X-Forwarded-For` in `tls-reverse-proxy.conf` if such a proxy passes the connection through.
 
 
 #### Forward Proxy
