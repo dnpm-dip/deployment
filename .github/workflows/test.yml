@@ -20,3 +20,14 @@ jobs:
 
       - name: A second run keeps adapted files
         run: bash test/init.sh
+
+  certificate-check:
+    name: Client certificates checked by Authup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: End-to-end check against the real images
+        run: bash test/certificate-check.sh
