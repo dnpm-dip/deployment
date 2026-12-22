@@ -1,0 +1,22 @@
+name: Test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  init:
+    name: init.sh
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A second run keeps adapted files
+        run: bash test/init.sh

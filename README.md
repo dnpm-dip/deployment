@@ -123,9 +123,19 @@ This is bound to directory `/etc/ssl/certs` of the `nginx` container, to which c
 From this default set-up, you can make local customizations by adapting the respecitve files or removing them from `site-enabled`, as shown in the following examples.
 
 
+> **NOTE for existing sites**: `init.sh` keeps the proxy files you already have, so a change of a template does not reach them. Add the following line next to the other `proxy_set_header` lines of the server in `nginx/sites-enabled/reverse-proxy.conf` and `nginx/sites-enabled/tls-reverse-proxy.conf`, then restart NGINX:
+>
+> ```nginx
+> proxy_set_header X-Forwarded-Tls-Client-Cert "";
+> ```
+>
+> It keeps a caller from handing a client certificate to Authup through a header. Authup reads that header only when it is told to (`CERTIFICATE_SOURCE=forwarded`), which is off by default.
+
 #### HTTPS only
 
 In a production setup, you will probably want to have the reverse proxy using only HTTPS, so remove the plain HTTP proxy configuration `.../sites-enabled/reverse-proxy.conf`.
+
+> **NOTE**: `init.sh` only creates files that are missing, so it keeps what you adapted. A file you removed, like this one, is created again by the next run: remove it again afterwards.
 
 
 #### Real Server and Client certificates
