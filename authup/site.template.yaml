@@ -1,0 +1,63 @@
+# The callers of your site for the client certificate check by Authup
+# (see README, "Client certificates checked by Authup").
+#
+# init.sh copies this file once to authup/provisioning/site.yaml. Adapt the copy
+# BEFORE the first start with the check switched on: a client is created with its
+# certificate identities the first time Authup sees it, and later changes of an
+# existing client are made in the admin console.
+#
+# The DNPM CA (dnpm-ca) and the permissions dnpm_peer2peer, dnpm_etl and
+# dnpm_controlling come from dnpm.yaml in the same directory.
+#
+# Print the subject of a certificate in the spelling Authup expects with:
+#
+#   openssl x509 -in client.crt -noout -subject \
+#     -nameopt esc_2253,esc_ctrl,utf8,sep_comma_plus_space,oid | sed 's/^subject= *//'
+#
+# No entry may name "active" or "enabled": a restart would then undo what you
+# switched off in the console.
+
+# To add an entry, remove the leading "# " of its lines and of the lines it sits
+# below ("relations:", then "trustAnchors:" or "clients:").
+
+realms:
+  - attributes:
+      name: master
+    # relations:
+    #
+    #   # A CA of your site, for example the one that issued the certificate of
+    #   # your ETL setup. An intermediate CA is added itself, not its root.
+    #   trustAnchors:
+    #     - attributes:
+    #         name: site-ca
+    #         certificate: |
+    #           -----BEGIN CERTIFICATE-----
+    #           ...
+    #           -----END CERTIFICATE-----
+    #
+    #   clients:
+    #
+    #     # The central DNPM broker, through which every peer site arrives.
+    #     # TODO: the subject of the broker's client certificate is not known here
+    #     # yet. Add the entry once you have it, and replace the value. Until then,
+    #     # calls of other sites through the broker are refused.
+    #     - strategy: { type: createOnly }
+    #       attributes: { name: dnpm-broker, authMethod: tls }
+    #       relations:
+    #         globalPermissions: [dnpm_peer2peer]
+    #         certificateIdentities:
+    #           - attributes:
+    #               trustAnchor: dnpm-ca
+    #               type: subject
+    #               value: "<subject of the broker's client certificate>"
+    #
+    #     # Your ETL setup. Add dnpm_controlling when it also calls that API.
+    #     - strategy: { type: createOnly }
+    #       attributes: { name: etl, authMethod: tls }
+    #       relations:
+    #         globalPermissions: [dnpm_etl]
+    #         certificateIdentities:
+    #           - attributes:
+    #               trustAnchor: site-ca
+    #               type: subject
+    #               value: "CN=etl, O=My Site"

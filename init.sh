@@ -31,5 +31,9 @@ for templateFile in nginx/sites-available/*.template.*; do
 done
 
 
+
+# The clients for the client certificate check by Authup (see README)
+if [ ! -f authup/provisioning/site.yaml ]; then cp authup/site.template.yaml authup/provisioning/site.yaml; fi
+
 if [ ! -f .env ]; then cp .env.template .env; fi
 
