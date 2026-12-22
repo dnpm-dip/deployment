@@ -127,6 +127,8 @@ From this default set-up, you can make local customizations by adapting the resp
 
 In a production setup, you will probably want to have the reverse proxy using only HTTPS, so remove the plain HTTP proxy configuration `.../sites-enabled/reverse-proxy.conf`.
 
+> **NOTE**: `init.sh` only creates files that are missing, so it keeps what you adapted. A file you removed, like this one, is created again by the next run: remove it again afterwards.
+
 
 #### Real Server and Client certificates
 
