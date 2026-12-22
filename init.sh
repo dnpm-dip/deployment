@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 
 # Create non-template copies of all template files, unless already present
