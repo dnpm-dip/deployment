@@ -254,6 +254,15 @@ machinePaths=(/api/peer2peer/status /api/mtb/peer2peer/status /api/rd/peer2peer/
 
 echo "Starting the setup without the switch (project $project, HTTPS port $httpsPort) ..."
 started=1
+# MySQL answers its health check on the socket while it still initialises a
+# fresh volume, and restarts afterwards. Wait for the server that listens on
+# the network, or Authup may connect in between and fail its first start.
+compose up --detach --wait --wait-timeout 300 mysql > "$workDirectory/up.log" 2>&1 || { cat "$workDirectory/up.log"; exit 1; }
+for _ in $(seq 1 120); do
+  if compose exec -T mysql mysqladmin ping -h 127.0.0.1 --silent > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+
 compose up --detach --wait --wait-timeout 900 > "$workDirectory/up.log" 2>&1 || { cat "$workDirectory/up.log"; exit 1; }
 waitFor 'the open routes' 300 openRoutesAnswer
 
