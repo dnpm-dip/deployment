@@ -7,3 +7,4 @@
 !dnpm-ca-cert.pem
 !dnpm-server-cert.template.pem
 !dnpm-server-key.template.pem
+!client-ca-hints.template.pem

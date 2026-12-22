@@ -1,0 +1,57 @@
+# Permissions and the DNPM CA for the client certificate check by Authup
+# (see README, "Client certificates checked by Authup").
+#
+# This file is versioned: do not edit it. What your site adds (clients, a CA of
+# its own) belongs in site.yaml next to it, which init.sh creates once.
+#
+# The certificate of a trust anchor is never changed. A new DNPM CA arrives here
+# with "git pull" as a second anchor (dnpm-ca-2) next to this one; dnpm-ca itself
+# is never rewritten.
+
+permissions:
+  - attributes:
+      name: dnpm_peer2peer
+    relations:
+      policies: [system.default]
+  - attributes:
+      name: dnpm_etl
+    relations:
+      policies: [system.default]
+  - attributes:
+      name: dnpm_controlling
+    relations:
+      policies: [system.default]
+
+realms:
+  - attributes:
+      name: master
+    relations:
+      trustAnchors:
+        - attributes:
+            name: dnpm-ca
+            # certs/dnpm-ca-cert.pem
+            certificate: |
+              -----BEGIN CERTIFICATE-----
+              MIIECTCCAvGgAwIBAgIUKafT712XfL5lUEkVay2HKFH1E4YwDQYJKoZIhvcNAQEL
+              BQAwgZMxCzAJBgNVBAYTAkRFMQswCQYDVQQIDAJCVzESMBAGA1UEBwwJVHVlYmlu
+              Z2VuMQwwCgYDVQQKDANVS1QxDjAMBgNVBAsMBW1lRElDMQ8wDQYDVQQDDAZESVAg
+              Q0ExNDAyBgkqhkiG9w0BCQEWJWRucG0tc3VwcG9ydEBtZWRpemluLnVuaS10dWVi
+              aW5nZW4uZGUwHhcNMjYwNjE4MDkwMzE5WhcNMzEwNjE3MDkwMzE5WjCBkzELMAkG
+              A1UEBhMCREUxCzAJBgNVBAgMAkJXMRIwEAYDVQQHDAlUdWViaW5nZW4xDDAKBgNV
+              BAoMA1VLVDEOMAwGA1UECwwFbWVESUMxDzANBgNVBAMMBkRJUCBDQTE0MDIGCSqG
+              SIb3DQEJARYlZG5wbS1zdXBwb3J0QG1lZGl6aW4udW5pLXR1ZWJpbmdlbi5kZTCC
+              ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMitxZk3VMAnXGEKAh30kHQs
+              7E1BCzrgwhJMCzsvqeOM9aPnN7J9B6h1IG/ZXfbSf6PADLE9pwpnstE26Esm6vKA
+              NZJwy8c5uBxupClp+xhQuKU6jwz4Ej5n44qK+qpr0a5o3I4yy8MR0DM+9qREoRm/
+              pm0a/6jXoff06HbzwIFHesyt77Mq9MevueyFqt3S9JDVcq4rxdqxauA6L2yxfDYt
+              G3mI+zL8CtyZivmJmRG5wh9QYiIGthLQB91JsoYRW3DlN67T4LgGWKtsZzy9eHHU
+              /X3TvqhtOg/cobM4+uSuHchWehPlknsnxn6nHyBUBgthuS6HxPE4KFy0iqNIV/EC
+              AwEAAaNTMFEwHQYDVR0OBBYEFDN5lbfhu+SnJu8JN+BHIlMk9LhlMB8GA1UdIwQY
+              MBaAFDN5lbfhu+SnJu8JN+BHIlMk9LhlMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZI
+              hvcNAQELBQADggEBAFi6zELlNnLbjmrK/cly3nOED2qYVWSDXrVG4u91o2tf6YVw
+              UJ9uk1+vyp/aJ8CI9524hMmOO9z0dra1O+Sc/T3z0sllO/scPn5AEKO2+WO+Fnge
+              B253Z4dSsYDnY5RGDLwTxEihYWOka/Q7negE0VYeTbM9ioKpzw0rZ3BlOQDfUIYr
+              YAlQgDqS0Bw5q6Ub+h298xO2YsKPlee1W3jUK7l/AvfbaZ4EMh+i2Ds2qQ2uoAto
+              RyGIjg+j6VKkFMc33aJ4dAmT6gOoLOgFoQ/AMa6RrmBWEWuzph89OE15qYvgdmjX
+              knXJb/q5hnX8Qayqz1sJayrUF4NP7BOjHC1SAvs=
+              -----END CERTIFICATE-----

@@ -14,6 +14,8 @@ adaptedFiles=(
   certs/dnpm-server-cert.pem
   nginx/sites-enabled/tls-reverse-proxy.conf
   backend-config/config.xml
+  authup/provisioning/site.yaml
+  nginx/sites-enabled-authup/tls-reverse-proxy.conf
 )
 removedFile=certs/dnpm-client-key.pem
 

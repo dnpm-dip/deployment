@@ -31,5 +31,21 @@ for templateFile in nginx/sites-available/*.template.*; do
 done
 
 
+
+# The proxy files for the client certificate check by Authup (see README)
+if [ ! -d nginx/sites-enabled-authup ]; then mkdir nginx/sites-enabled-authup; fi
+
+for templateFile in nginx/sites-available-authup/*.template.*; do
+
+   name=${templateFile##*/}
+
+   file=nginx/sites-enabled-authup/${name/.template}
+
+  if [ ! -f "$file" ]; then cp "$templateFile" "$file"; fi
+done
+
+# The clients for the client certificate check by Authup (see README)
+if [ ! -f authup/provisioning/site.yaml ]; then cp authup/site.template.yaml authup/provisioning/site.yaml; fi
+
 if [ ! -f .env ]; then cp .env.template .env; fi
 
